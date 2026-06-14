@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0-android</TargetFramework>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>FacturacionApp</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<CheckEolTargetFramework>false</CheckEolTargetFramework>
+		<CheckEolWorkloads>false</CheckEolWorkloads>
+		<SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+
+		<ApplicationTitle>Captura de Lecturas</ApplicationTitle>
+		<ApplicationId>com.companyname.facturacionapp</ApplicationId>
+		<ApplicationIdGuid>71e626e2-2a94-4d1a-85d0-798547432093</ApplicationIdGuid>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
+		<TargetPlatformVersion>35</TargetPlatformVersion>
+
+		<JavaSdkDirectory Condition="Exists('/Library/Java/JavaVirtualMachines/microsoft-21.jdk/Contents/Home')">/Library/Java/JavaVirtualMachines/microsoft-21.jdk/Contents/Home</JavaSdkDirectory>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- Asegurar que el logo se incluya como icono y como imagen de MAUI -->
+		<MauiIcon Include="Resources\Images\appicon.png" ForegroundFile="Resources\Images\appicon.png" Color="#FFFFFF" />
+		<MauiImage Include="Resources\Images\logo.png" />
+		
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+		<PackageReference Include="ZXing.Net.Maui.Controls" Version="0.4.0" />
+	</ItemGroup>
+
+</Project>

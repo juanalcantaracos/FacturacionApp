@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:FacturacionApp.Models"
+             xmlns:converters="clr-namespace:FacturacionApp.Converters"
+             x:Class="FacturacionApp.MainPage"
+             BackgroundColor="White">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:LocalRecordConverter x:Key="LocalRecordConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto, *">
+        <!-- Cabecera Minimalista -->
+        <Border Grid.Row="0" Background="#ffffff" Stroke="#e2e8f0" StrokeThickness="0,0,0,1" Padding="20,5">
+            <Border.Shadow>
+                <Shadow Brush="Black" Offset="0,2" Radius="10" Opacity="0.05" />
+            </Border.Shadow>
+            <Grid ColumnDefinitions="*, Auto">
+                
+                <!-- Logo GIGANTE como botón de Inicio a la izquierda (Sin texto) -->
+                <Image Grid.Column="0" Source="logo.png" WidthRequest="90" HeightRequest="90" HorizontalOptions="Start" VerticalOptions="Center">
+                    <Image.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnHomeClicked" />
+                    </Image.GestureRecognizers>
+                </Image>
+                
+                <!-- Config Button -->
+                <Button Grid.Column="1" Text="⚙️" Clicked="OnSettingsClicked" BackgroundColor="#f1f5f9" TextColor="#1e293b" FontSize="18" HeightRequest="40" WidthRequest="40" Padding="0" CornerRadius="10" VerticalOptions="Center" />
+            </Grid>
+        </Border>
+
+        <!-- VISTA DE INICIO (Botones + Historial Global) -->
+        <RefreshView Grid.Row="1" x:Name="HistoryRefresh" Command="{Binding RefreshCommand}" RefreshColor="#4361ee" IsVisible="{Binding IsHomeVisible}">
+            <CollectionView x:Name="HistoryList" IsGrouped="True">
+                
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="30" Padding="25">
+                        
+                        <!-- Panel de Configuración -->
+                        <Border x:Name="SettingsPanel" IsVisible="False" Background="#f8fafc" Stroke="#e2e8f0" Padding="20" Margin="0,0,0,10">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="15"/></Border.StrokeShape>
+                            <VerticalStackLayout Spacing="15">
+                                <Label Text="Configuración de Red" FontSize="16" FontAttributes="Bold" TextColor="#1e293b" />
+                                <Label Text="Dirección IP del servidor local:" FontSize="12" TextColor="#64748b" />
+                                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="15">
+                                    <Border Stroke="#cbd5e1" Padding="15,0" BackgroundColor="White">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                                        <Entry x:Name="ServerIpEntry" Keyboard="Url" FontSize="15" TextColor="#1e293b" />
+                                    </Border>
+                                    <Button Grid.Column="1" Text="GUARDAR" Clicked="OnSaveSettingsClicked" BackgroundColor="#4361ee" TextColor="White" CornerRadius="10" FontAttributes="Bold" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- ACCIONES PRINCIPALES (SCAN y SYNC Compartiendo Espacio) -->
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="15" HeightRequest="120">
+                            
+                            <!-- BOTÓN SCAN ULTRA-MINIMALISTA -->
+                            <Border Grid.Column="0" x:Name="ScanBtnContainer" StrokeThickness="0" Background="#4361ee">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="20"/></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#4361ee" Offset="0,6" Radius="12" Opacity="0.3" /></Border.Shadow>
+                                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnScanClicked" /></Border.GestureRecognizers>
+                                
+                                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+                                    <Border Background="White" WidthRequest="40" HeightRequest="40" Padding="6" HorizontalOptions="Center">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                                        <Grid RowDefinitions="*,*,*" ColumnDefinitions="*,*,*" Padding="2">
+                                            <BoxView Grid.Row="0" Grid.Column="0" Color="Black" Margin="1"/>
+                                            <BoxView Grid.Row="0" Grid.Column="2" Color="Black" Margin="1"/>
+                                            <BoxView Grid.Row="2" Grid.Column="0" Color="Black" Margin="1"/>
+                                            <BoxView Grid.Row="1" Grid.Column="1" Color="Black" Margin="1"/>
+                                            <BoxView Grid.Row="2" Grid.Column="2" Color="Black" Margin="1"/>
+                                        </Grid>
+                                    </Border>
+                                    <Label Text="SCAN" FontSize="22" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" CharacterSpacing="2" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- BOTÓN SYNC GIGANTE -->
+                            <Border Grid.Column="1" StrokeThickness="0" Background="#22c55e" IsEnabled="{Binding HasPendingSync}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding HasPendingSync}" Value="False">
+                                        <Setter Property="Opacity" Value="0.4" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.StrokeShape><RoundRectangle CornerRadius="20"/></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#22c55e" Offset="0,6" Radius="12" Opacity="0.3" /></Border.Shadow>
+                                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnSyncClicked" /></Border.GestureRecognizers>
+                                
+                                <Grid>
+                                    <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="5">
+                                        <Label Text="↻" FontSize="45" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" />
+                                        <!-- Texto estático SYNC -->
+                                        <Label Text="SYNC" FontSize="22" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" CharacterSpacing="2" />
+                                    </VerticalStackLayout>
+
+                                    <!-- Badge de Pendientes -->
+                                    <Border Background="#ef4444" WidthRequest="36" HeightRequest="36" Padding="0"
+                                            HorizontalOptions="End" VerticalOptions="Start" Margin="0,8,8,0"
+                                            IsVisible="{Binding HasPendingSync}">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="18"/></Border.StrokeShape>
+                                        <Border.Shadow><Shadow Brush="Black" Offset="0,2" Radius="5" Opacity="0.3"/></Border.Shadow>
+                                        <Label Text="{Binding PendingSyncCount}" TextColor="White" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                        </Grid>
+
+                        <Label x:Name="HistoryTitle" Text="Historial" FontSize="20" FontAttributes="Bold" TextColor="#1e293b" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate x:DataType="models:ClienteGroup">
+                        <!-- Añadimos color gris oscuro de fondo y texto brillante -->
+                        <Border Background="#f1f5f9" StrokeThickness="0" Margin="0,0,0,1">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ToggleGroupCommand}" CommandParameter="{Binding .}" /></Border.GestureRecognizers>
+                            <Grid Padding="25,18" ColumnDefinitions="*, Auto, Auto">
+                                <Label Text="{Binding Nombre}" Grid.Column="0" FontSize="15" FontAttributes="Bold" TextColor="#334155" VerticalOptions="Center" />
+                                <Border Grid.Column="1" IsVisible="{Binding HasPendingSync}" Background="#ef4444" StrokeThickness="0" Padding="6,2" Margin="0,0,10,0" VerticalOptions="Center">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="6"/></Border.StrokeShape>
+                                    <Label Text="PENDIENTE" FontSize="9" TextColor="White" FontAttributes="Bold" CharacterSpacing="1" />
+                                </Border>
+                                <Label Grid.Column="2" Text="{Binding ExpandIcon}" FontSize="24" FontAttributes="Bold" TextColor="#4361ee" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:MonthGroup">
+                        <VerticalStackLayout Padding="25,15">
+                            <!-- Nombre del Mes y Totales -->
+                            <Grid ColumnDefinitions="*, Auto" Margin="5,0,0,15">
+                                <Label Grid.Column="0" Text="{Binding MesNombre}" FontSize="15" FontAttributes="Bold" TextColor="#64748b" VerticalOptions="Center" />
+                                
+                                <VerticalStackLayout Grid.Column="1" HorizontalOptions="End">
+                                    <HorizontalStackLayout Spacing="5" HorizontalOptions="End">
+                                        <Label Text="Total Mes:" FontSize="13" TextColor="#94a3b8" VerticalOptions="Center" />
+                                        <Label Text="{Binding TotalMes, StringFormat='{0:N0}'}" FontSize="15" FontAttributes="Bold" TextColor="#1e293b" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                    
+                                    <HorizontalStackLayout IsVisible="{Binding MostrarConsumo}" Spacing="5" HorizontalOptions="End" Margin="0,2,0,0">
+                                        <Label Text="Diferencia:" FontSize="13" TextColor="#94a3b8" VerticalOptions="Center" />
+                                        <Label Text="{Binding ConsumoMensual, StringFormat='+{0:N0}'}" FontSize="15" FontAttributes="Bold" TextColor="#22c55e" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Grid>
+                            
+                            <!-- Lista de Lecturas del Mes -->
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding .}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:LecturaModel">
+                                        <!-- FONDO GRIS CLARO PARA DISTINGUIR FILAS -->
+                                        <Border Background="#f8fafc" Margin="0,5" Padding="20" StrokeThickness="0" Loaded="OnItemLoaded">
+                                            <Border.StrokeShape><RoundRectangle CornerRadius="16"/></Border.StrokeShape>
+                                            <Border.Shadow><Shadow Brush="Black" Offset="0,4" Radius="8" Opacity="0.06" /></Border.Shadow>
+                                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.ItemDetailCommand}" CommandParameter="{Binding .}" /></Border.GestureRecognizers>
+                                            <Grid ColumnDefinitions="*, Auto">
+                                                <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                                                    <!-- Simplificado: solo el número gigante, sin la palabra "Lectura" -->
+                                                    <Label Text="{Binding Valor, StringFormat='{0:N0}'}" FontSize="24" FontAttributes="Bold" TextColor="#1e293b" />
+                                                    <HorizontalStackLayout Spacing="8">
+                                                        <Label Text="{Binding Fecha, StringFormat='{0:dd MMM, HH:mm}'}" FontSize="12" TextColor="#94a3b8" />
+                                                        <Border IsVisible="{Binding Id, Converter={StaticResource LocalRecordConverter}}" 
+                                                                Background="#ef4444" StrokeThickness="0" Padding="8,2" VerticalOptions="Center">
+                                                            <Border.StrokeShape><RoundRectangle CornerRadius="6"/></Border.StrokeShape>
+                                                            <Label Text="PENDIENTE DE SYNC" FontSize="10" TextColor="White" FontAttributes="Bold" CharacterSpacing="1" />
+                                                        </Border>
+                                                    </HorizontalStackLayout>
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+            </CollectionView>
+        </RefreshView>
+
+        <!-- VISTA DE CAPTURA PANTALLA COMPLETA (Visible solo tras escanear un cliente) -->
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsClientSelected}" BackgroundColor="White">
+            <VerticalStackLayout x:Name="CapturePanel" Spacing="25" Padding="25,40">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="CLIENTE DETECTADO" FontSize="11" TextColor="#4361ee" FontAttributes="Bold" CharacterSpacing="1" />
+                    <Label x:Name="ClientNameLabel" FontSize="26" FontAttributes="Bold" TextColor="#1e293b" />
+                </VerticalStackLayout>
+
+                <Border Stroke="#e2e8f0" Padding="20,10" Background="White">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16"/></Border.StrokeShape>
+                    <Grid ColumnDefinitions="*, Auto" HeightRequest="70">
+                        <Entry x:Name="ReadingValueEntry" Keyboard="Numeric" FontSize="36" FontAttributes="Bold" TextColor="#4361ee" Placeholder="0000" VerticalOptions="Center" BackgroundColor="Transparent" />
+                        <Label Grid.Column="1" Text="VALOR" VerticalOptions="Center" FontSize="11" FontAttributes="Bold" TextColor="#94a3b8" CharacterSpacing="1" />
+                    </Grid>
+                </Border>
+
+                <Button Text="GUARDAR CAPTURA" Clicked="OnSaveClicked" BackgroundColor="#1e293b" TextColor="White" CornerRadius="14" HeightRequest="60" FontAttributes="Bold" FontSize="16" CharacterSpacing="1" />
+                
+                <!-- Campos ocultos para mantener la lógica -->
+                <Entry x:Name="MonthEntry" IsVisible="False" />
+                <Entry x:Name="YearEntry" IsVisible="False" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+    </Grid>
+
+</ContentPage>

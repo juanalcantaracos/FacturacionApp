@@ -1,0 +1,6 @@
+{
+    "maui.androidSdkDirectory": "/Users/user/Library/Android/sdk",
+    "dotnet.server.useOmnisharp": true,
+    "maui.configuration": "Debug",
+    "maui.targetFramework": "net9.0-android"
+}

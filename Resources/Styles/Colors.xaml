@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    
+    <!-- Palette: Sincronizada con la Web -->
+    <Color x:Key="Primary">#4361ee</Color>
+    <Color x:Key="PrimaryLight">#4895ef</Color>
+    <Color x:Key="Secondary">#3f37c9</Color>
+    <Color x:Key="Success">#22c55e</Color>
+    <Color x:Key="Danger">#ef4444</Color>
+    <Color x:Key="Warning">#f59e0b</Color>
+    
+    <Color x:Key="Gray100">#f8fafc</Color>
+    <Color x:Key="Gray200">#e2e8f0</Color>
+    <Color x:Key="Gray300">#cbd5e1</Color>
+    <Color x:Key="Gray600">#475569</Color>
+    <Color x:Key="Gray800">#1e293b</Color>
+    
+    <Color x:Key="White">#FFFFFF</Color>
+    <Color x:Key="Transparent">Transparent</Color>
+
+    <!-- Sombras Premium -->
+    <Shadow x:Key="SoftShadow" Brush="Black" Offset="0,2" Radius="5" Opacity="0.05" />
+    <Shadow x:Key="AccentShadow" Brush="#4361ee" Offset="0,4" Radius="10" Opacity="0.2" />
+
+</ResourceDictionary>
