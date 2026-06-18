@@ -15,6 +15,11 @@ namespace FacturacionApp.Services
 
         public async Task<bool> RegistrarLecturaAsync(LecturaInsertable lectura)
         {
+            if (string.IsNullOrWhiteSpace(ConfiguracionService.ServerIp))
+            {
+                return false;
+            }
+
             try
             {
                 var response = await _httpClient.PostAsJsonAsync(ConfiguracionService.BaseUrl, lectura);
@@ -29,6 +34,11 @@ namespace FacturacionApp.Services
 
         public async Task<List<LecturaInsertable>> ObtenerLecturasAsync(int? clienteId = null, int? anio = null)
         {
+            if (string.IsNullOrWhiteSpace(ConfiguracionService.ServerIp))
+            {
+                return new List<LecturaInsertable>();
+            }
+
             try
             {
                 var url = ConfiguracionService.BaseUrl;

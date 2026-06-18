@@ -68,6 +68,7 @@ namespace FacturacionApp
             MonthEntry.Text = DateTime.Now.Month.ToString();
             YearEntry.Text = DateTime.Now.Year.ToString();
             ServerIpEntry.Text = ConfiguracionService.ServerIp;
+            ServerPortEntry.Text = ConfiguracionService.ServerPort;
 
             Task.Run(async () => await CargarHistorialAsync());
             Task.Run(async () => await ActualizarEstadoSyncAsync());
@@ -103,19 +104,51 @@ namespace FacturacionApp
             }
         }
 
+        private async void OnTestConnectionClicked(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(ServerIpEntry.Text) || string.IsNullOrWhiteSpace(ServerPortEntry.Text))
+            {
+                await DisplayAlert("Error", "Ingrese IP y Puerto para probar", "OK");
+                return;
+            }
+
+            try
+            {
+                // Usamos un cliente temporal para no afectar la config global
+                using var client = new HttpClient();
+                client.Timeout = TimeSpan.FromSeconds(5);
+                string testUrl = $"http://{ServerIpEntry.Text.Trim()}:{ServerPortEntry.Text.Trim()}/api/Lectura";
+                
+                var response = await client.GetAsync(testUrl);
+                if (response.IsSuccessStatusCode || (int)response.StatusCode == 405) // 405 es aceptable porque el GET puede estar limitado
+                {
+                    await DisplayAlert("Éxito", "¡Conexión exitosa con el servidor!", "OK");
+                }
+                else
+                {
+                    await DisplayAlert("Error", $"El servidor respondió con código: {response.StatusCode}", "OK");
+                }
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Fallo de Conexión", "No se pudo establecer conexión. Verifique la IP, el Puerto y que ambos dispositivos estén en la misma red.\n\nDetalle: " + ex.Message, "OK");
+            }
+        }
+
         private async void OnSaveSettingsClicked(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(ServerIpEntry.Text))
+            if (string.IsNullOrWhiteSpace(ServerIpEntry.Text) || string.IsNullOrWhiteSpace(ServerPortEntry.Text))
             {
-                await DisplayAlert("Error", "Ingrese una IP válida", "OK");
+                await DisplayAlert("Error", "Ingrese una IP y un Puerto válidos", "OK");
                 return;
             }
 
             ConfiguracionService.ServerIp = ServerIpEntry.Text.Trim();
+            ConfiguracionService.ServerPort = ServerPortEntry.Text.Trim();
             SettingsPanel.IsVisible = false;
             
             await DisplayAlert("Éxito", "Configuración de red guardada.", "OK");
-            await CargarHistorialAsync(); // Intentar cargar con la nueva IP
+            await CargarHistorialAsync();
         }
 
         private async Task ActualizarEstadoSyncAsync()
@@ -166,28 +199,13 @@ namespace FacturacionApp
             {
                 MainThread.BeginInvokeOnMainThread(() => HistoryRefresh.IsRefreshing = true);
                 
-                // 1. Intentar Traer datos remotos
-                var remoteLecturas = await _apiService.ObtenerLecturasAsync();
-                
-                // 2. Lógica de Caché Offline
-                if (remoteLecturas != null && remoteLecturas.Count > 0)
-                {
-                    await _offlineService.SaveCachedHistoryAsync(remoteLecturas);
-                }
-                else
-                {
-                    var cached = await _offlineService.GetCachedHistoryAsync();
-                    if (cached != null && cached.Count > 0)
-                    {
-                        remoteLecturas = cached;
-                    }
-                }
-
-                // 3. Traer lecturas locales pendientes
+                // --- CAMBIO: YA NO SE DESCARGA NADA DE LA API ---
+                // Solo cargamos lo que está guardado físicamente en la memoria del teléfono
+                var localHistory = await _offlineService.GetCachedHistoryAsync();
                 var localPending = await _offlineService.GetPendingReadingsAsync();
                 
-                // Convertir a modelo
-                var allData = remoteLecturas.Concat(localPending).OrderBy(x => x.Fecha).ToList();
+                // Combinar lo ya guardado permanentemente con lo que está pendiente de subir
+                var allData = localHistory.Concat(localPending).OrderBy(x => x.Fecha).ToList();
                 var modelList = new List<LecturaModel>();
 
                 foreach (var current in allData)
@@ -204,7 +222,7 @@ namespace FacturacionApp
                     });
                 }
 
-                // Si estamos en la pantalla de captura, el usuario solicitó no ver el historial
+                // Si estamos en la pantalla de captura, no refrescamos la UI del historial
                 if (_currentClient != null)
                 {
                     MainThread.BeginInvokeOnMainThread(() =>
@@ -222,12 +240,16 @@ namespace FacturacionApp
                 {
                     GroupedHistory.Clear();
                     
+                    // AGRUPAMOS POR ID para que si el nombre cambió en la web, sigan siendo el mismo grupo
                     var clientGroups = filtered
-                        .GroupBy(l => l.ClienteNombre?.Trim() ?? "Desconocido")
-                        .OrderBy(g => g.Key);
+                        .GroupBy(l => l.ClienteId)
+                        .OrderBy(g => g.OrderByDescending(x => x.Fecha).First().ClienteNombre?.Trim() ?? "Desconocido");
 
                     foreach (var clientGroup in clientGroups)
                     {
+                        // Tomamos el nombre del registro más reciente para mostrar el nombre "actual"
+                        string effectiveName = clientGroup.OrderByDescending(x => x.Fecha).First().ClienteNombre?.Trim() ?? "Desconocido";
+
                         // Agrupar por mes
                         var monthGroupings = clientGroup
                             .GroupBy(l => new { l.Anio, l.Mes })
@@ -271,9 +293,9 @@ namespace FacturacionApp
                         }
 
                         // Si hay un cliente seleccionado, SIEMPRE expandimos el grupo para asegurar visibilidad
-                        bool shouldExpand = _currentClient != null;
+                        bool shouldExpand = _currentClient != null && clientGroup.Key == _currentClient.id;
                         
-                        GroupedHistory.Add(new ClienteGroup(clientGroup.Key, clientGroup.First().ClienteId, processedMonths, shouldExpand));
+                        GroupedHistory.Add(new ClienteGroup(effectiveName, clientGroup.Key, processedMonths, shouldExpand));
                     }
                     HistoryRefresh.IsRefreshing = false;
                 });
@@ -287,52 +309,89 @@ namespace FacturacionApp
             return meses[mes];
         }
 
+        private async Task<bool> RequestStoragePermission()
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.StorageWrite>();
+            if (status != PermissionStatus.Granted)
+            {
+                status = await Permissions.RequestAsync<Permissions.StorageWrite>();
+            }
+            return status == PermissionStatus.Granted;
+        }
+
         private async void OnSaveClicked(object sender, EventArgs e)
         {
-            if (_currentClient == null || string.IsNullOrWhiteSpace(ReadingValueEntry.Text) || !decimal.TryParse(ReadingValueEntry.Text, out decimal valor))
+            try 
             {
-                await DisplayAlert("Error", "Datos inválidos", "OK");
-                return;
+                if (!await RequestStoragePermission())
+                {
+                    await DisplayAlert("Permiso Denegado", "No se puede guardar la lectura sin acceso al almacenamiento del teléfono.", "OK");
+                    return;
+                }
+
+                if (_currentClient == null || string.IsNullOrWhiteSpace(ReadingValueEntry.Text) || !decimal.TryParse(ReadingValueEntry.Text, out decimal valor))
+                {
+                    await DisplayAlert("Error", "Datos inválidos", "OK");
+                    return;
+                }
+
+                var lectura = new LecturaInsertable
+                {
+                    ClienteId = _currentClient.id,
+                    ClienteNombre = _currentClient.nombre,
+                    Anio = int.Parse(YearEntry.Text),
+                    Mes = int.Parse(MonthEntry.Text),
+                    Valor = valor,
+                    Fecha = DateTime.Now
+                };
+
+                await _offlineService.SavePendingReadingAsync(lectura);
+                await DisplayAlert("Éxito", "Guardado en el teléfono.", "OK");
+                
+                ReadingValueEntry.Text = string.Empty;
+                
+                // Redirigir al inicio después de guardar
+                _currentClient = null;
+                IsClientSelected = false;
+                HistoryTitle.Text = "Historial";
+                CapturePanel.IsVisible = false;
+
+                await ActualizarEstadoSyncAsync();
+                await CargarHistorialAsync();
             }
-
-            var lectura = new LecturaInsertable
+            catch (Exception ex)
             {
-                ClienteId = _currentClient.id,
-                ClienteNombre = _currentClient.nombre,
-                Anio = int.Parse(YearEntry.Text),
-                Mes = int.Parse(MonthEntry.Text),
-                Valor = valor,
-                Fecha = DateTime.Now
-            };
-
-            await _offlineService.SavePendingReadingAsync(lectura);
-            await DisplayAlert("Éxito", "Guardado en el teléfono.", "OK");
-            
-            ReadingValueEntry.Text = string.Empty;
-            
-            // Redirigir al inicio después de guardar
-            _currentClient = null;
-            IsClientSelected = false;
-            HistoryTitle.Text = "Historial";
-            CapturePanel.IsVisible = false;
-
-            await ActualizarEstadoSyncAsync();
-            await CargarHistorialAsync();
+                await DisplayAlert("Error Crítico", "No se pudo guardar la lectura: " + ex.Message, "OK");
+            }
         }
 
         private async void OnSyncClicked(object sender, EventArgs e)
         {
-            if (!HasPendingSync) return; // Bloquear si está deshabilitado
+            if (!HasPendingSync) return;
 
             var pending = await _offlineService.GetPendingReadingsAsync();
-            if (pending.Count == 0) { await DisplayAlert("Info", "Sin datos pendientes", "OK"); return; }
+            if (pending.Count == 0) return;
 
             int successCount = 0;
-            foreach (var item in pending) if (await _apiService.RegistrarLecturaAsync(item)) successCount++;
+            var currentHistory = await _offlineService.GetCachedHistoryAsync();
+
+            foreach (var item in pending.ToList()) 
+            {
+                if (await _apiService.RegistrarLecturaAsync(item)) 
+                {
+                    successCount++;
+                    // Marcamos como sincronizado (ID > 0 simbólico para la UI)
+                    item.Id = 1; 
+                    currentHistory.Add(item);
+                    await _offlineService.RemovePendingReadingAsync(item);
+                }
+            }
+
+            // Guardar el historial actualizado permanentemente
+            await _offlineService.SaveCachedHistoryAsync(currentHistory);
 
             if (successCount == pending.Count) {
-                await _offlineService.ClearPendingReadingsAsync();
-                await DisplayAlert("Éxito", $"Se sincronizaron {successCount} registros correctamente.", "OK");
+                await DisplayAlert("Éxito", $"Sincronizado y guardado en historial local.", "OK");
             }
             else
             {

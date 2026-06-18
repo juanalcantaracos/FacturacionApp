@@ -14,14 +14,14 @@
 
     <Grid RowDefinitions="Auto, *">
         <!-- Cabecera Minimalista -->
-        <Border Grid.Row="0" Background="#ffffff" Stroke="#e2e8f0" StrokeThickness="0,0,0,1" Padding="20,5">
+        <Border Grid.Row="0" Background="#ffffff" Stroke="#e2e8f0" StrokeThickness="0,0,0,1" Padding="20,0">
             <Border.Shadow>
                 <Shadow Brush="Black" Offset="0,2" Radius="10" Opacity="0.05" />
             </Border.Shadow>
             <Grid ColumnDefinitions="*, Auto">
                 
                 <!-- Logo GIGANTE como botón de Inicio a la izquierda (Sin texto) -->
-                <Image Grid.Column="0" Source="logo.png" WidthRequest="90" HeightRequest="90" HorizontalOptions="Start" VerticalOptions="Center">
+                <Image Grid.Column="0" Source="logo.png" WidthRequest="110" HeightRequest="100" HorizontalOptions="Start" VerticalOptions="Center">
                     <Image.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnHomeClicked" />
                     </Image.GestureRecognizers>
@@ -44,14 +44,26 @@
                             <Border.StrokeShape><RoundRectangle CornerRadius="15"/></Border.StrokeShape>
                             <VerticalStackLayout Spacing="15">
                                 <Label Text="Configuración de Red" FontSize="16" FontAttributes="Bold" TextColor="#1e293b" />
-                                <Label Text="Dirección IP del servidor local:" FontSize="12" TextColor="#64748b" />
-                                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="15">
-                                    <Border Stroke="#cbd5e1" Padding="15,0" BackgroundColor="White">
-                                        <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
-                                        <Entry x:Name="ServerIpEntry" Keyboard="Url" FontSize="15" TextColor="#1e293b" />
-                                    </Border>
-                                    <Button Grid.Column="1" Text="GUARDAR" Clicked="OnSaveSettingsClicked" BackgroundColor="#4361ee" TextColor="White" CornerRadius="10" FontAttributes="Bold" />
+                                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="5">
+                                        <Label Text="Dirección IP:" FontSize="12" TextColor="#64748b" />
+                                        <Border Stroke="#cbd5e1" Padding="15,0" BackgroundColor="White">
+                                            <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                                            <Entry x:Name="ServerIpEntry" Keyboard="Url" FontSize="15" TextColor="#1e293b" Placeholder="192.168.1.XX" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="5" WidthRequest="100">
+                                        <Label Text="Puerto:" FontSize="12" TextColor="#64748b" />
+                                        <Border Stroke="#cbd5e1" Padding="15,0" BackgroundColor="White">
+                                            <Border.StrokeShape><RoundRectangle CornerRadius="10"/></Border.StrokeShape>
+                                            <Entry x:Name="ServerPortEntry" Keyboard="Numeric" FontSize="15" TextColor="#1e293b" Placeholder="2023" />
+                                        </Border>
+                                    </VerticalStackLayout>
                                 </Grid>
+                                <VerticalStackLayout Spacing="10">
+                                    <Button Text="PROBAR CONEXIÓN" Clicked="OnTestConnectionClicked" BackgroundColor="#64748b" TextColor="White" CornerRadius="10" FontAttributes="Bold" HeightRequest="45" HorizontalOptions="Fill" />
+                                    <Button Text="GUARDAR CONFIGURACIÓN" Clicked="OnSaveSettingsClicked" BackgroundColor="#4361ee" TextColor="White" CornerRadius="10" FontAttributes="Bold" HeightRequest="45" HorizontalOptions="Fill" />
+                                </VerticalStackLayout>
                             </VerticalStackLayout>
                         </Border>
 

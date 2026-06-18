@@ -4,7 +4,7 @@ namespace FacturacionApp.Services
     {
         private const string IpKey = "server_ip";
         private const string PortKey = "server_port";
-        private const string DefaultIp = "192.168.68.112";
+        private const string DefaultIp = "";
         private const string DefaultPort = "5030";
 
         public static string ServerIp

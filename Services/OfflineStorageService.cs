@@ -6,19 +6,55 @@ namespace FacturacionApp.Services
 {
     public class OfflineStorageService
     {
-        private readonly string _pendingFilePath;
-        private readonly string _cachedHistoryFilePath;
+        private string _pendingFilePath = string.Empty;
+        private string _cachedHistoryFilePath = string.Empty;
+        private bool _isInitialized = false;
 
         public OfflineStorageService()
         {
-            _pendingFilePath = Path.Combine(FileSystem.AppDataDirectory, "pending_readings.json");
-            _cachedHistoryFilePath = Path.Combine(FileSystem.AppDataDirectory, "cached_history.json");
+            // La inicialización real ocurre en EnsureInitialized()
         }
 
-        // --- PENDING READINGS (Por sincronizar) ---
+        public void EnsureInitialized()
+        {
+            if (_isInitialized) return;
+
+            string baseDir;
+            #if ANDROID
+            try 
+            {
+                // Usar la ruta de archivos externos propia de la app.
+                // Esta ruta NO se borra al "Limpiar Datos" o "Limpiar Caché" en Android.
+                // Además, no requiere el permiso de "Acceso a todos los archivos" que causa errores.
+                var context = Android.App.Application.Context;
+                var externalDir = context.GetExternalFilesDir(null)?.AbsolutePath;
+                baseDir = Path.Combine(externalDir ?? FileSystem.AppDataDirectory, "FacturacionData");
+                
+                if (!Directory.Exists(baseDir))
+                {
+                    Directory.CreateDirectory(baseDir);
+                }
+            }
+            catch 
+            {
+                baseDir = Path.Combine(FileSystem.AppDataDirectory, "FacturacionData");
+            }
+            #else
+            baseDir = Path.Combine(FileSystem.AppDataDirectory, "FacturacionData");
+            #endif
+
+            if (!Directory.Exists(baseDir)) Directory.CreateDirectory(baseDir);
+
+            _pendingFilePath = Path.Combine(baseDir, "lecturas_pendientes.json");
+            _cachedHistoryFilePath = Path.Combine(baseDir, "historial_local.json");
+            _isInitialized = true;
+        }
+
+        // --- PENDING READINGS ---
 
         public async Task SavePendingReadingAsync(LecturaInsertable lectura)
         {
+            EnsureInitialized();
             var pending = await GetPendingReadingsAsync();
             pending.Add(lectura);
             var json = JsonConvert.SerializeObject(pending);
@@ -27,6 +63,7 @@ namespace FacturacionApp.Services
 
         public async Task<List<LecturaInsertable>> GetPendingReadingsAsync()
         {
+            EnsureInitialized();
             if (!File.Exists(_pendingFilePath)) return new List<LecturaInsertable>();
             
             try 
@@ -42,6 +79,7 @@ namespace FacturacionApp.Services
 
         public async Task ClearPendingReadingsAsync()
         {
+            EnsureInitialized();
             if (File.Exists(_pendingFilePath))
             {
                 File.Delete(_pendingFilePath);
@@ -50,6 +88,7 @@ namespace FacturacionApp.Services
 
         public async Task RemovePendingReadingAsync(LecturaInsertable lectura)
         {
+            EnsureInitialized();
             var pending = await GetPendingReadingsAsync();
             var itemToRemove = pending.FirstOrDefault(p => 
                 p.ClienteId == lectura.ClienteId && 
@@ -64,20 +103,22 @@ namespace FacturacionApp.Services
             }
         }
 
-        // --- CACHED HISTORY (Historial remoto guardado localmente) ---
+        // --- CACHED HISTORY ---
 
         public async Task SaveCachedHistoryAsync(List<LecturaInsertable> history)
         {
+            EnsureInitialized();
             try
             {
                 var json = JsonConvert.SerializeObject(history);
                 await File.WriteAllTextAsync(_cachedHistoryFilePath, json);
             }
-            catch { /* Ignorar si falla la escritura del caché */ }
+            catch { }
         }
 
         public async Task<List<LecturaInsertable>> GetCachedHistoryAsync()
         {
+            EnsureInitialized();
             if (!File.Exists(_cachedHistoryFilePath)) return new List<LecturaInsertable>();
             
             try 
